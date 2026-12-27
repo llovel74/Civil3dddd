@@ -1,0 +1,6 @@
+{
+  "name": "دفتر نقشه‌برداری",
+  "description": "سامانه جامع مدیریت دفتر مهندسی نقشه‌برداری با داشبورد، مدیریت مهندسین، حضور و غیاب، مشتریان، سفارش‌ها و گردش کار ۹ مرحله‌ای، حسابداری، گزارش‌ها و پیامک خودکار",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

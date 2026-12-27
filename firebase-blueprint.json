@@ -1,0 +1,329 @@
+{
+  "entities": {
+    "OfficeProfile": {
+      "title": "OfficeProfile",
+      "description": "Office metadata, SMS templates, automation flags, and user preferences scoped to the authenticated owner.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "officeName": { "type": "string" },
+        "managerName": { "type": "string" },
+        "officePhone": { "type": "string" },
+        "officeAddress": { "type": "string" },
+        "activeRole": { "type": "string", "enum": ["ADMIN", "ENGINEER", "RECEPTION"] },
+        "smsAutoOnCreate": { "type": "boolean" },
+        "smsAutoOnStatusChange": { "type": "boolean" },
+        "smsAutoOnReady": { "type": "boolean" },
+        "smsAutoOnDelivered": { "type": "boolean" },
+        "smsTemplateCreated": { "type": "string" },
+        "smsTemplateStatus": { "type": "string" },
+        "smsTemplateReady": { "type": "string" },
+        "smsTemplateDelivered": { "type": "string" },
+        "lastBackupDateJalali": { "type": "string" },
+        "orderSequence": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "officeName", "createdAt", "updatedAt"]
+    },
+    "Engineer": {
+      "title": "Engineer",
+      "description": "Surveying office engineer or staff member profile.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "nationalId": { "type": "string" },
+        "specialty": { "type": "string" },
+        "roleTitle": { "type": "string" },
+        "hireDateJalali": { "type": "string" },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE", "ON_LEAVE"] },
+        "salary": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "phone", "status", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily attendance, check-in/out, leave, mission, late, and absence log for engineers.",
+      "type": "object",
+      "properties": {
+        "engineerId": { "type": "string" },
+        "engineerName": { "type": "string" },
+        "dateJalali": { "type": "string" },
+        "epochDay": { "type": "integer" },
+        "checkInTime": { "type": "string" },
+        "checkOutTime": { "type": "string" },
+        "workedMinutes": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PRESENT", "ABSENT", "LEAVE", "MISSION", "LATE"] },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["engineerId", "engineerName", "dateJalali", "epochDay", "status", "createdAt", "updatedAt"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Customer/client profile with property address and request history.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "nationalId": { "type": "string" },
+        "address": { "type": "string" },
+        "visitDateJalali": { "type": "string" },
+        "requestType": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "phone", "createdAt", "updatedAt"]
+    },
+    "ServiceType": {
+      "title": "ServiceType",
+      "description": "Configurable surveying service catalog entries.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "defaultFee": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "createdAt", "updatedAt"]
+    },
+    "SurveyOrder": {
+      "title": "SurveyOrder",
+      "description": "Surveying order/project tracking contract value, payments, assignee, and 9-step workflow.",
+      "type": "object",
+      "properties": {
+        "fileNumber": { "type": "string" },
+        "clientId": { "type": "string" },
+        "clientName": { "type": "string" },
+        "clientPhone": { "type": "string" },
+        "orderDateJalali": { "type": "string" },
+        "orderEpochDay": { "type": "integer" },
+        "serviceType": { "type": "string" },
+        "engineerId": { "type": "string" },
+        "engineerName": { "type": "string" },
+        "description": { "type": "string" },
+        "totalAmount": { "type": "integer" },
+        "paidAmount": { "type": "integer" },
+        "estimatedDeliveryJalali": { "type": "string" },
+        "estimatedDeliveryEpochDay": { "type": "integer" },
+        "actualDeliveryJalali": { "type": "string" },
+        "status": {
+          "type": "string",
+          "enum": ["REQUESTED", "ACCEPTED", "ASSIGNED", "STARTED", "IN_PROGRESS", "FINAL_REVIEW", "READY_FOR_DELIVERY", "DELIVERED", "SETTLED"]
+        },
+        "lastActorName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fileNumber", "clientName", "clientPhone", "orderDateJalali", "orderEpochDay", "serviceType", "totalAmount", "paidAmount", "status", "createdAt", "updatedAt"]
+    },
+    "OrderHistoryEntry": {
+      "title": "OrderHistoryEntry",
+      "description": "Immutable stage transition log entry for a survey order.",
+      "type": "object",
+      "properties": {
+        "stage": { "type": "string" },
+        "stageLabel": { "type": "string" },
+        "actorName": { "type": "string" },
+        "dateJalali": { "type": "string" },
+        "timeText": { "type": "string" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["stage", "stageLabel", "actorName", "dateJalali", "timeText", "createdAt"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Actual received payment linked to a survey order, distinct from contract value.",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string" },
+        "fileNumber": { "type": "string" },
+        "clientName": { "type": "string" },
+        "serviceType": { "type": "string" },
+        "engineerId": { "type": "string" },
+        "engineerName": { "type": "string" },
+        "totalOrderAmount": { "type": "integer" },
+        "amount": { "type": "integer" },
+        "method": { "type": "string", "enum": ["CASH", "POS", "BANK_TRANSFER"] },
+        "paymentDateJalali": { "type": "string" },
+        "paymentEpochDay": { "type": "integer" },
+        "referenceCode": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["orderId", "fileNumber", "clientName", "amount", "method", "paymentDateJalali", "paymentEpochDay", "createdAt", "updatedAt"]
+    },
+    "ExpenseRecord": {
+      "title": "ExpenseRecord",
+      "description": "Office operating or capital expense record with optional receipt URI.",
+      "type": "object",
+      "properties": {
+        "category": { "type": "string", "enum": ["RENT", "ELECTRICITY", "WATER", "GAS", "INTERNET_PHONE", "SALARY", "SUPPLIES", "MAINTENANCE", "TRANSPORT", "OTHER"] },
+        "amount": { "type": "integer" },
+        "expenseDateJalali": { "type": "string" },
+        "expenseEpochDay": { "type": "integer" },
+        "description": { "type": "string" },
+        "receiptUri": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["category", "amount", "expenseDateJalali", "expenseEpochDay", "createdAt", "updatedAt"]
+    },
+    "DailyReport": {
+      "title": "DailyReport",
+      "description": "Daily field and office activity report submitted by engineers.",
+      "type": "object",
+      "properties": {
+        "reportDateJalali": { "type": "string" },
+        "reportEpochDay": { "type": "integer" },
+        "engineerId": { "type": "string" },
+        "engineerName": { "type": "string" },
+        "orderId": { "type": "string" },
+        "fileNumber": { "type": "string" },
+        "activity": { "type": "string" },
+        "progressPercent": { "type": "integer" },
+        "obstacles": { "type": "string" },
+        "hoursSpent": { "type": "number" },
+        "nextDayActions": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["reportDateJalali", "reportEpochDay", "engineerName", "activity", "progressPercent", "hoursSpent", "createdAt", "updatedAt"]
+    },
+    "OrderDocument": {
+      "title": "OrderDocument",
+      "description": "Indexed project document metadata (PDF, DWG, UTM, KMZ, KML, maps, client IDs, receipts).",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string" },
+        "fileNumber": { "type": "string" },
+        "clientName": { "type": "string" },
+        "title": { "type": "string" },
+        "docType": { "type": "string", "enum": ["PDF", "MAP_IMAGE", "DWG", "UTM_COORD", "KMZ_KML", "CLIENT_DOC", "PAYMENT_RECEIPT"] },
+        "fileName": { "type": "string" },
+        "localUri": { "type": "string" },
+        "fileSizeBytes": { "type": "integer" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fileNumber", "clientName", "title", "docType", "fileName", "createdAt", "updatedAt"]
+    },
+    "SmsLog": {
+      "title": "SmsLog",
+      "description": "History of automated and manual SMS notifications sent via configured gateway.",
+      "type": "object",
+      "properties": {
+        "recipientName": { "type": "string" },
+        "recipientPhone": { "type": "string" },
+        "orderId": { "type": "string" },
+        "fileNumber": { "type": "string" },
+        "triggerType": { "type": "string", "enum": ["ORDER_CREATED", "STATUS_CHANGED", "READY", "DELIVERED", "MANUAL"] },
+        "message": { "type": "string" },
+        "status": { "type": "string", "enum": ["SENT", "FAILED", "NOT_CONFIGURED"] },
+        "gatewayResponse": { "type": "string" },
+        "dateJalali": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientName", "recipientPhone", "triggerType", "message", "status", "dateJalali", "createdAt", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "System-wide audit trail of user operations.",
+      "type": "object",
+      "properties": {
+        "actorName": { "type": "string" },
+        "actorRole": { "type": "string" },
+        "action": { "type": "string" },
+        "entityType": { "type": "string" },
+        "summary": { "type": "string" },
+        "dateJalali": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorName", "actorRole", "action", "entityType", "summary", "dateJalali", "createdAt", "updatedAt"]
+    },
+    "OfficeUser": {
+      "title": "OfficeUser",
+      "description": "Configured staff user profile and assigned RBAC role inside the office workspace.",
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string" },
+        "phone": { "type": "string" },
+        "role": { "type": "string", "enum": ["ADMIN", "ENGINEER", "RECEPTION"] },
+        "engineerId": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["fullName", "phone", "role", "active", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/OfficeProfile" },
+      "description": "Authenticated user's office settings and profile."
+    },
+    "/users/{userId}/engineers/{engineerId}": {
+      "schema": { "$ref": "#/entities/Engineer" },
+      "description": "Office engineers and personnel."
+    },
+    "/users/{userId}/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Daily attendance records."
+    },
+    "/users/{userId}/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/Client" },
+      "description": "Customer/client directory."
+    },
+    "/users/{userId}/services/{serviceId}": {
+      "schema": { "$ref": "#/entities/ServiceType" },
+      "description": "Surveying service types catalog."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/SurveyOrder" },
+      "description": "Surveying orders and projects."
+    },
+    "/users/{userId}/orders/{orderId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/OrderHistoryEntry" },
+      "description": "Stage change history for each order."
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/PaymentRecord" },
+      "description": "Actual received payments / revenue."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseRecord" },
+      "description": "Office operating expenses."
+    },
+    "/users/{userId}/daily_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/DailyReport" },
+      "description": "Engineers daily work reports."
+    },
+    "/users/{userId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/OrderDocument" },
+      "description": "Project file and document metadata."
+    },
+    "/users/{userId}/sms_logs/{smsId}": {
+      "schema": { "$ref": "#/entities/SmsLog" },
+      "description": "Automated and manual SMS log."
+    },
+    "/users/{userId}/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Audit log of important operations."
+    },
+    "/users/{userId}/office_users/{officeUserId}": {
+      "schema": { "$ref": "#/entities/OfficeUser" },
+      "description": "Office staff accounts and roles."
+    }
+  }
+}

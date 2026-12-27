@@ -1,0 +1,367 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function optStr(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function reqStr(data, field, minLen, maxLen) {
+      return (field in data) && data[field] is string && data[field].size() >= minLen && data[field].size() <= maxLen;
+    }
+
+    function isNonNegInt(data, field) {
+      return (field in data) && (data[field] is int || data[field] is float) && data[field] >= 0;
+    }
+
+    function isValidOfficeProfile(data, userId) {
+      return data.userId == userId &&
+        reqStr(data, 'officeName', 1, 150) &&
+        optStr(data, 'managerName', 120) &&
+        optStr(data, 'officePhone', 30) &&
+        optStr(data, 'officeAddress', 400) &&
+        (!('activeRole' in data) || data.activeRole in ['ADMIN', 'ENGINEER', 'RECEPTION']) &&
+        (!('smsAutoOnCreate' in data) || data.smsAutoOnCreate is bool) &&
+        (!('smsAutoOnStatusChange' in data) || data.smsAutoOnStatusChange is bool) &&
+        (!('smsAutoOnReady' in data) || data.smsAutoOnReady is bool) &&
+        (!('smsAutoOnDelivered' in data) || data.smsAutoOnDelivered is bool) &&
+        optStr(data, 'smsTemplateCreated', 600) &&
+        optStr(data, 'smsTemplateStatus', 600) &&
+        optStr(data, 'smsTemplateReady', 600) &&
+        optStr(data, 'smsTemplateDelivered', 600) &&
+        optStr(data, 'lastBackupDateJalali', 40) &&
+        (!('orderSequence' in data) || (data.orderSequence is int && data.orderSequence >= 0)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidEngineer(data) {
+      return reqStr(data, 'fullName', 1, 120) &&
+        reqStr(data, 'phone', 4, 30) &&
+        optStr(data, 'nationalId', 20) &&
+        optStr(data, 'specialty', 150) &&
+        optStr(data, 'roleTitle', 120) &&
+        optStr(data, 'hireDateJalali', 30) &&
+        data.status in ['ACTIVE', 'INACTIVE', 'ON_LEAVE'] &&
+        (!('salary' in data) || (data.salary is int && data.salary >= 0)) &&
+        optStr(data, 'notes', 1000) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAttendance(data) {
+      return reqStr(data, 'engineerId', 1, 128) &&
+        reqStr(data, 'engineerName', 1, 120) &&
+        reqStr(data, 'dateJalali', 4, 30) &&
+        data.epochDay is int &&
+        optStr(data, 'checkInTime', 16) &&
+        optStr(data, 'checkOutTime', 16) &&
+        (!('workedMinutes' in data) || (data.workedMinutes is int && data.workedMinutes >= 0 && data.workedMinutes <= 1440)) &&
+        data.status in ['PRESENT', 'ABSENT', 'LEAVE', 'MISSION', 'LATE'] &&
+        optStr(data, 'notes', 500) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidClient(data) {
+      return reqStr(data, 'fullName', 1, 120) &&
+        reqStr(data, 'phone', 4, 30) &&
+        optStr(data, 'nationalId', 20) &&
+        optStr(data, 'address', 400) &&
+        optStr(data, 'visitDateJalali', 30) &&
+        optStr(data, 'requestType', 150) &&
+        optStr(data, 'notes', 1000) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidService(data) {
+      return reqStr(data, 'name', 1, 120) &&
+        (!('defaultFee' in data) || (data.defaultFee is int && data.defaultFee >= 0)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidOrder(data) {
+      return reqStr(data, 'fileNumber', 1, 50) &&
+        optStr(data, 'clientId', 128) &&
+        reqStr(data, 'clientName', 1, 120) &&
+        reqStr(data, 'clientPhone', 4, 30) &&
+        reqStr(data, 'orderDateJalali', 4, 30) &&
+        data.orderEpochDay is int &&
+        reqStr(data, 'serviceType', 1, 120) &&
+        optStr(data, 'engineerId', 128) &&
+        optStr(data, 'engineerName', 120) &&
+        optStr(data, 'description', 2000) &&
+        data.totalAmount is int && data.totalAmount >= 0 &&
+        data.paidAmount is int && data.paidAmount >= 0 &&
+        optStr(data, 'estimatedDeliveryJalali', 30) &&
+        (!('estimatedDeliveryEpochDay' in data) || data.estimatedDeliveryEpochDay is int) &&
+        optStr(data, 'actualDeliveryJalali', 30) &&
+        data.status in ['REQUESTED', 'ACCEPTED', 'ASSIGNED', 'STARTED', 'IN_PROGRESS', 'FINAL_REVIEW', 'READY_FOR_DELIVERY', 'DELIVERED', 'SETTLED'] &&
+        optStr(data, 'lastActorName', 120) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidHistory(data) {
+      return reqStr(data, 'stage', 1, 40) &&
+        reqStr(data, 'stageLabel', 1, 120) &&
+        reqStr(data, 'actorName', 1, 120) &&
+        reqStr(data, 'dateJalali', 4, 30) &&
+        reqStr(data, 'timeText', 1, 20) &&
+        optStr(data, 'note', 500) &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidPayment(data) {
+      return reqStr(data, 'orderId', 1, 128) &&
+        reqStr(data, 'fileNumber', 1, 50) &&
+        reqStr(data, 'clientName', 1, 120) &&
+        optStr(data, 'serviceType', 120) &&
+        optStr(data, 'engineerId', 128) &&
+        optStr(data, 'engineerName', 120) &&
+        (!('totalOrderAmount' in data) || (data.totalOrderAmount is int && data.totalOrderAmount >= 0)) &&
+        data.amount is int && data.amount > 0 &&
+        data.method in ['CASH', 'POS', 'BANK_TRANSFER'] &&
+        reqStr(data, 'paymentDateJalali', 4, 30) &&
+        data.paymentEpochDay is int &&
+        optStr(data, 'referenceCode', 100) &&
+        optStr(data, 'notes', 500) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidExpense(data) {
+      return data.category in ['RENT', 'ELECTRICITY', 'WATER', 'GAS', 'INTERNET_PHONE', 'SALARY', 'SUPPLIES', 'MAINTENANCE', 'TRANSPORT', 'OTHER'] &&
+        data.amount is int && data.amount > 0 &&
+        reqStr(data, 'expenseDateJalali', 4, 30) &&
+        data.expenseEpochDay is int &&
+        optStr(data, 'description', 1000) &&
+        optStr(data, 'receiptUri', 1000) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDailyReport(data) {
+      return reqStr(data, 'reportDateJalali', 4, 30) &&
+        data.reportEpochDay is int &&
+        optStr(data, 'engineerId', 128) &&
+        reqStr(data, 'engineerName', 1, 120) &&
+        optStr(data, 'orderId', 128) &&
+        optStr(data, 'fileNumber', 50) &&
+        reqStr(data, 'activity', 1, 2000) &&
+        data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+        optStr(data, 'obstacles', 1000) &&
+        isNonNegInt(data, 'hoursSpent') &&
+        optStr(data, 'nextDayActions', 1000) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDocument(data) {
+      return optStr(data, 'orderId', 128) &&
+        reqStr(data, 'fileNumber', 1, 50) &&
+        reqStr(data, 'clientName', 1, 120) &&
+        reqStr(data, 'title', 1, 160) &&
+        data.docType in ['PDF', 'MAP_IMAGE', 'DWG', 'UTM_COORD', 'KMZ_KML', 'CLIENT_DOC', 'PAYMENT_RECEIPT'] &&
+        reqStr(data, 'fileName', 1, 260) &&
+        optStr(data, 'localUri', 1000) &&
+        (!('fileSizeBytes' in data) || (data.fileSizeBytes is int && data.fileSizeBytes >= 0)) &&
+        optStr(data, 'notes', 500) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSmsLog(data) {
+      return reqStr(data, 'recipientName', 1, 120) &&
+        reqStr(data, 'recipientPhone', 4, 30) &&
+        optStr(data, 'orderId', 128) &&
+        optStr(data, 'fileNumber', 50) &&
+        data.triggerType in ['ORDER_CREATED', 'STATUS_CHANGED', 'READY', 'DELIVERED', 'MANUAL'] &&
+        reqStr(data, 'message', 1, 1000) &&
+        data.status in ['SENT', 'FAILED', 'NOT_CONFIGURED'] &&
+        optStr(data, 'gatewayResponse', 500) &&
+        reqStr(data, 'dateJalali', 4, 40) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAuditLog(data) {
+      return reqStr(data, 'actorName', 1, 120) &&
+        reqStr(data, 'actorRole', 1, 60) &&
+        reqStr(data, 'action', 1, 60) &&
+        reqStr(data, 'entityType', 1, 60) &&
+        reqStr(data, 'summary', 1, 500) &&
+        reqStr(data, 'dateJalali', 4, 40) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidOfficeUser(data) {
+      return reqStr(data, 'fullName', 1, 120) &&
+        reqStr(data, 'phone', 4, 30) &&
+        data.role in ['ADMIN', 'ENGINEER', 'RECEPTION'] &&
+        optStr(data, 'engineerId', 128) &&
+        data.active is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // Per-user office profile
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'officeName', 'createdAt', 'updatedAt']) &&
+        isValidOfficeProfile(incoming(), userId);
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidOfficeProfile(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt;
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /engineers/{engineerId} {
+        allow get: if isOwner(userId) && isValidId(engineerId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(engineerId) && isValidEngineer(incoming());
+        allow update: if isOwner(userId) && isValidId(engineerId) && isValidEngineer(incoming()) &&
+          incoming().createdAt == existing().createdAt;
+        allow delete: if isOwner(userId) && isValidId(engineerId);
+      }
+
+      match /attendance/{attendanceId} {
+        allow get: if isOwner(userId) && isValidId(attendanceId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(attendanceId) && isValidAttendance(incoming());
+        allow update: if isOwner(userId) && isValidId(attendanceId) && isValidAttendance(incoming()) &&
+          incoming().createdAt == existing().createdAt;
+        allow delete: if isOwner(userId) && isValidId(attendanceId);
+      }
+
+      match /clients/{clientId} {
+        allow get: if isOwner(userId) && isValidId(clientId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(clientId) && isValidClient(incoming());
+        allow update: if isOwner(userId) && isValidId(clientId) && isValidClient(incoming()) &&
+          incoming().createdAt == existing().createdAt;
+        allow delete: if isOwner(userId) && isValidId(clientId);
+      }
+
+      match /services/{serviceId} {
+        allow get: if isOwner(userId) && isValidId(serviceId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(serviceId) && isValidService(incoming());
+        allow update: if isOwner(userId) && isValidId(serviceId) && isValidService(incoming()) &&
+          incoming().createdAt == existing().createdAt;
+        allow delete: if isOwner(userId) && isValidId(serviceId);
+      }
+
+      match /orders/{orderId} {
+        allow get: if isOwner(userId) && isValidId(orderId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(orderId) && isValidOrder(incoming());
+        allow update: if isOwner(userId) && isValidId(orderId) && isValidOrder(incoming()) &&
+          incoming().createdAt == existing().createdAt;
+        allow delete: if isOwner(userId) && isValidId(orderId);
+
+        match /history/{historyId} {
+          allow get: if isOwner(userId) && isValidId(historyId);
+          allow list: if isOwner(userId);
+          allow create: if isOwner(userId) && isValidId(historyId) && isValidHistory(incoming());
+          allow update: if false;
+          allow delete: if isOwner(userId) && isValidId(historyId);
+        }
+      }
+
+      match /payments/{paymentId} {
+        allow get: if isOwner(userId) && isValidId(paymentId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(paymentId) && isValidPayment(incoming());
+        allow update: if isOwner(userId) && isValidId(paymentId) && isValidPayment(incoming()) &&
+          incoming().createdAt == existing().createdAt;
+        allow delete: if isOwner(userId) && isValidId(paymentId);
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if isOwner(userId) && isValidId(expenseId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(expenseId) && isValidExpense(incoming());
+        allow update: if isOwner(userId) && isValidId(expenseId) && isValidExpense(incoming()) &&
+          incoming().createdAt == existing().createdAt;
+        allow delete: if isOwner(userId) && isValidId(expenseId);
+      }
+
+      match /daily_reports/{reportId} {
+        allow get: if isOwner(userId) && isValidId(reportId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(reportId) && isValidDailyReport(incoming());
+        allow update: if isOwner(userId) && isValidId(reportId) && isValidDailyReport(incoming()) &&
+          incoming().createdAt == existing().createdAt;
+        allow delete: if isOwner(userId) && isValidId(reportId);
+      }
+
+      match /documents/{docId} {
+        allow get: if isOwner(userId) && isValidId(docId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(docId) && isValidDocument(incoming());
+        allow update: if isOwner(userId) && isValidId(docId) && isValidDocument(incoming()) &&
+          incoming().createdAt == existing().createdAt;
+        allow delete: if isOwner(userId) && isValidId(docId);
+      }
+
+      match /sms_logs/{smsId} {
+        allow get: if isOwner(userId) && isValidId(smsId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(smsId) && isValidSmsLog(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(smsId);
+      }
+
+      match /audit_logs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(logId) && isValidAuditLog(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(logId);
+      }
+
+      match /office_users/{officeUserId} {
+        allow get: if isOwner(userId) && isValidId(officeUserId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(officeUserId) && isValidOfficeUser(incoming());
+        allow update: if isOwner(userId) && isValidId(officeUserId) && isValidOfficeUser(incoming()) &&
+          incoming().createdAt == existing().createdAt;
+        allow delete: if isOwner(userId) && isValidId(officeUserId);
+      }
+    }
+  }
+}
